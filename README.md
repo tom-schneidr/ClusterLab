@@ -19,7 +19,7 @@ The [offline demo](#quickstart) runs a scripted example through the same workflo
 | Revision | The worker changes the comparison to `>=`. |
 | Verification | $49.99 fails, $50.00 and $50.01 pass. |
 
-Keep the example task and open **Run Analysis** to inspect the context at each handoff. Editing the task in offline mode switches to generic scripted responses. For model-generated answers, configure a provider and run in live mode.
+The editor starts with an empty canvas. Choose **General Super Agent Cluster** under **Load preset** for the walkthrough. Keep the example task and open **Run Analysis** to inspect the context at each handoff. Editing the task in offline mode switches to generic scripted responses. For model-generated answers, configure a provider and run in live mode.
 
 ## What is implemented
 
@@ -78,7 +78,7 @@ To see a successful end-to-end run without configuring an LLM, start the determi
 clusterlab --offline-demo --port 8766
 ```
 
-Then open [http://127.0.0.1:8766](http://127.0.0.1:8766), keep the default topology, run the task,
+Then open [http://127.0.0.1:8766](http://127.0.0.1:8766), choose **General Super Agent Cluster** under **Load preset**, click **Run Cluster**,
 and open **Run Analysis**. The trace is labelled `offline-demo`, makes no network request, and is
 intended to demonstrate orchestration, persistence, and UI inspection—not model quality.
 

@@ -65,7 +65,7 @@ async function bootstrap() {
   fitTask()
   state.hats = data.hats
   state.topologies = data.topologies.filter((topology) => topology.schema_version === 2)
-  state.activeTopology = JSON.parse(JSON.stringify(state.topologies[0] || blankTopology()))
+  state.activeTopology = blankTopology()
   state.selectedHatId = state.hats[0]?.id || null
   qs('llmRoute').textContent = data.llm.mode === 'offline-demo'
     ? 'offline-demo Ã‚Â· no provider calls'
@@ -96,16 +96,15 @@ function blankTopology() {
   return {
     schema_version: 2,
     id: null,
-    name: 'New General Super Agent Cluster',
+    name: 'Untitled cluster',
     nodes: [],
     edges: [],
   }
 }
 
 function renderTopologyControls() {
-  if (!state.activeTopology && state.topologies.length) {
-    state.activeTopology = JSON.parse(JSON.stringify(state.topologies[0]))
-  }
+  qs('runBtn').disabled = isRunning(state.currentRun) || !activeNodes().length
+  state.activeTopology ||= blankTopology()
   const topology = state.activeTopology || blankTopology()
   const routes = [...new Set(topology.nodes.filter(n => n.hat_id).map(n => n.model || state.hats.find(h => h.id === n.hat_id)?.model || 'auto'))]
   const route = qs('llmRoute')
@@ -117,7 +116,7 @@ function renderTopologyControls() {
     `<option value="${escapeHtml(top.id)}" ${top.id === topology.id ? 'selected' : ''}>${escapeHtml(top.name)}</option>`
   )).join('')
   qs('topologyName').value = topology.name || ''
-  qs('topologySavedState').textContent = state.dirtyTopology ? 'Unsaved changes' : 'Loaded'
+  qs('topologySavedState').textContent = state.dirtyTopology ? 'Unsaved changes' : topology.id ? 'Loaded' : 'New'
   qs('newEdgeType').innerHTML = EDGE_TYPES.map((type) => (
     `<option value="${escapeHtml(type.id)}" ${type.id === state.newEdgeType ? 'selected' : ''}>${escapeHtml(type.label)}</option>`
   )).join('')
@@ -228,6 +227,10 @@ function renderSelectionInspector() {
 }
 
 function renderValidation() {
+  if (!activeNodes().length) {
+    qs('validationList').textContent = 'Drag a hat onto the canvas or load a preset to begin.'
+    return
+  }
   const warnings = validateTopology()
   qs('validationList').innerHTML = warnings.length
     ? warnings.map((warning) => `<div class="validation-item">${escapeHtml(warning)}</div>`).join('')
@@ -663,7 +666,7 @@ function renderRun() {
   qs('runStatus').textContent = run ? `${run.status} / ${run.id}` : 'No run yet'
   qs('detailStatus').textContent = run ? run.status : 'Idle'
   const busy = isRunning(run)
-  qs('runBtn').disabled = busy
+  qs('runBtn').disabled = busy || !activeNodes().length
   qs('runBtn').textContent = busy ? 'Running...' : 'Run Cluster'
   qs('stopBtn').disabled = !busy
   qs('resetRunBtn').disabled = busy || !run
