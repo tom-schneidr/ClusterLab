@@ -17,6 +17,21 @@ function save() {
 
 function render() {
   const busy = Boolean(active)
+  const demo = run.demo && run.task === task.value
+  const stage = !run.draft || task.value !== run.task ? 0 : run.keep || run.revision ? 3 : run.critique ? 2 : 1
+  document.querySelectorAll('.steps span').forEach((el, i) => {
+    el.classList.toggle('done', i < stage)
+    el.classList.toggle('current', i === stage)
+    el.textContent = i === 2 && run.keep && stage === 3 ? 'Kept original' : ['Draft', 'Review', 'Revision'][i]
+  })
+  byId('generate').hidden = !settings.live || demo
+  byId('example').hidden = Boolean(demo && run.draft)
+  byId('example').classList.toggle('primary', !settings.live || !task.value.trim())
+  byId('clear').hidden = !task.value && !run.task
+  byId('example').textContent = !settings.live ? 'Run example' : 'Try scripted example'
+  if (!settings.live && !run.task) task.value = settings.example
+  byId('clear').textContent = settings.live ? 'Clear' : 'Reset'
+  document.querySelector('label').textContent = settings.live ? 'What would you like to work on?' : 'Example task'
   task.readOnly = busy || !settings.live
   task.placeholder = settings.live ? 'Paste a task or a set of notes…' : 'Choose Try scripted example below.'
   byId('generate').disabled = busy || !settings.live || !task.value.trim() || (run.demo && task.value === run.task)
@@ -25,7 +40,7 @@ function render() {
   byId('stop').hidden = !busy
   byId('mode').textContent = (run.demo && run.task === task.value) || !settings.live
     ? 'Scripted example · No provider calls' + (settings.live ? ' · Edit the task to use your model.' : ' · Restart without --offline-demo for live tasks.')
-    : 'Configured model · ' + settings.model
+    : 'Model · ' + settings.model
   for (const [panel, field] of [['original', 'draft'], ['review', 'critique'], ['result', 'revision']]) {
     byId(panel).hidden = !run[field]
     byId(field).textContent = run[field] || ''
@@ -53,7 +68,7 @@ async function request(stage) {
     run.keep = Boolean(data.keep)
     save()
     if (stage === 'critique' && !run.keep) return request('revision')
-    statusLine.textContent = run.demo ? 'Scripted example · ' + (stage === 'work' ? 'Draft ready.' : 'Review complete.') : ''
+    statusLine.textContent = ''
   } catch (error) {
     if (controller === active) statusLine.textContent = error.message
   } finally {
@@ -75,7 +90,7 @@ function start(demo) {
 
 byId('generate').form.onsubmit = event => {
   event.preventDefault()
-  start(false)
+  if (settings && !byId("generate").disabled) start(false)
 }
 byId('example').onclick = () => start(true)
 byId('next').onclick = () => request(run.critique ? 'revision' : 'critique')
