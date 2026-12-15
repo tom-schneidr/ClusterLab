@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ClusterLab</title>
-  <link rel="stylesheet" href="/static/styles.css?v=20260609-full-canvas">
+  <link rel="stylesheet" href="/static/styles.css?v=20261215-task2">
 </head>
 <body>
   <div class="shell">
@@ -34,7 +34,10 @@
     <main class="main">
       <header class="topbar">
         <div class="task-field">
-          <label for="taskInput">Task / goal</label>
+          <div class="task-heading">
+            <label for="taskInput">Task / goal</label>
+            <button type="button" id="taskSize" aria-controls="taskInput" aria-expanded="false" hidden>Show full task</button>
+          </div>
           <textarea id="taskInput" rows="2">Design a project manager cluster that can delegate implementation work, critique the result, verify evidence, and save memory candidates.</textarea>
         </div>
         <div class="run-controls">
@@ -201,6 +204,6 @@
       </div>
     </form>
   </dialog>
-  <script type="module" src="/static/app.js?v=20261215-graph"></script>
+  <script type="module" src="/static/app.js?v=20261215-task2"></script>
 </body>
 </html>

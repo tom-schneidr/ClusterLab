@@ -73,3 +73,12 @@ def test_offline_demo_does_not_call_provider(monkeypatch) -> None:
     assert result.provider_status == "offline-demo"
     assert result.content.startswith("Offline demo result:")
     assert result.usage["total_tokens"] == 0
+
+
+def test_null_model_output_is_a_provider_error(monkeypatch) -> None:
+    payload = {"choices": [{"message": {"content": None}, "finish_reason": "length"}]}
+    monkeypatch.setattr(llm.urllib.request, "urlopen", lambda req, timeout: FakeResponse(payload))
+    result = llm.call_llm([{"role": "user", "content": "hello"}])
+    assert result.content == ""
+    assert result.provider_status == "error"
+    assert "length" in result.error

@@ -72,8 +72,18 @@ def call_llm(
                 provider_status="error",
                 error="LLM response did not include any choices.",
             )
+        choice = choices[0]
+        content = (choice.get("message") or {}).get("content")
+        if not isinstance(content, str) or not content.strip():
+            reason = choice.get("finish_reason") or "unknown"
+            return LlmResult(
+                content="",
+                usage=usage,
+                provider_status="error",
+                error=f"Model returned no text (finish reason: {reason}). Check the token limit or change model.",
+            )
         return LlmResult(
-            content=choices[0].get("message", {}).get("content", ""),
+            content=content,
             usage=usage,
             cost_usd=0.0,
             provider_status=f"live:{round((time.perf_counter() - started) * 1000)}ms",

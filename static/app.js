@@ -62,6 +62,7 @@ async function bootstrap() {
   if (data.llm.demo_task) {
     qs('taskInput').value = data.llm.demo_task
   }
+  fitTask()
   state.hats = data.hats
   state.topologies = data.topologies.filter((topology) => topology.schema_version === 2)
   state.activeTopology = JSON.parse(JSON.stringify(state.topologies[0] || blankTopology()))
@@ -629,7 +630,7 @@ function renderRun() {
   qs('runStatus').textContent = run ? `${run.status} / ${run.id}` : 'No run yet'
   qs('detailStatus').textContent = run ? run.status : 'Idle'
   const events = run?.events || []
-  qs('eventCount').textContent = `${events.length} events`
+  qs('eventCount').textContent = `${events.length} event${events.length === 1 ? "" : "s"}`
   qs('traceList').innerHTML = events.length ? events.map((event) => `
     <article class="trace-event ${event.seq === state.selectedEventSeq ? 'active' : ''}" data-seq="${event.seq}">
       <div class="trace-event-head">
@@ -750,6 +751,28 @@ function bindControls() {
   qs('resetRunBtn').addEventListener('click', resetRun)
 }
 
+const taskInput = qs('taskInput')
+const taskSize = qs('taskSize')
+function fitTask() {
+  const scroll = taskInput.scrollTop
+  const limit = 24 + 24 * Math.max(4, Math.min(10, Math.floor(innerHeight / 105)))
+  taskInput.style.height = 'auto'
+  const height = taskInput.scrollHeight + taskInput.offsetHeight - taskInput.clientHeight
+  taskSize.hidden = height <= limit
+  if (taskSize.hidden) taskSize.setAttribute('aria-expanded', 'false')
+  const expanded = taskSize.getAttribute('aria-expanded') === 'true'
+  taskInput.style.height = (expanded ? height : Math.min(limit, height)) + 'px'
+  taskInput.scrollTop = scroll
+  taskSize.textContent = expanded ? 'Collapse task' : 'Show full task'
+}
+taskSize.onclick = () => {
+  taskSize.setAttribute('aria-expanded', String(taskSize.getAttribute('aria-expanded') !== 'true'))
+  fitTask()
+  taskInput.scrollTop = 0
+}
+taskInput.addEventListener('input', fitTask)
+window.addEventListener('resize', fitTask)
+fitTask()
 bindControls()
 bootstrap().catch((err) => {
   console.error(err)
