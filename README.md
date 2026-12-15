@@ -8,6 +8,19 @@ The project is intentionally scoped as a compact engineering experiment in AI or
 developer tooling. It is not a hosted agent platform, a general-purpose workflow scheduler, or a
 claim of autonomous production operation.
 
+## Follow a review
+
+The [offline demo](#quickstart) runs a scripted example through the same workflow engine and SQLite store as a live run. A shop offers free shipping on orders of $50 or more.
+
+| Stage | What changes |
+| --- | --- |
+| Draft | The worker proposes `total_cents > 5000`. |
+| Review | An order worth exactly $50 fails the rule. |
+| Revision | The worker changes the comparison to `>=`. |
+| Verification | $49.99 fails, $50.00 and $50.01 pass. |
+
+Keep the example task and open **Run Analysis** to inspect the context at each handoff. Editing the task in offline mode switches to generic scripted responses. For model-generated answers, configure a provider and run in live mode.
+
 ## What is implemented
 
 - Reusable hats such as Executive, Planner, Worker, Critic, Verifier, and Memory Curator.

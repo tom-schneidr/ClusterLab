@@ -71,6 +71,18 @@ def test_offline_demo_executes_the_default_cluster_without_a_provider(tmp_path, 
     assert all(event["metadata"].get("provider_status") == "offline-demo" for event in run["events"][1:-1])
 
 
+def test_offline_sample_follows_the_review_to_approval(tmp_path, monkeypatch) -> None:
+    from clusterlab.llm import DEMO_TASK
+
+    monkeypatch.setenv("CLUSTERLAB_LLM_MODE", "offline-demo")
+    store = ClusterStore(tmp_path / "example.db")
+    store.initialize()
+    run = engine.run_cluster(store=store, topology=copy.deepcopy(DEFAULT_TOPOLOGY), hats=hats_by_id(), task=DEMO_TASK)
+    assert run["status"] == "completed"
+    assert "total_cents >= 5000" in run["final_result"]
+    assert "rejects exactly" in str(run["blackboard"]["objections"])
+
+
 def test_validation_warns_when_final_output_has_no_approval_edge() -> None:
     topology = copy.deepcopy(DEFAULT_TOPOLOGY)
     topology["edges"] = [edge for edge in topology["edges"] if edge["id"] != "e_executive_final"]

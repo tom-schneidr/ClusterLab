@@ -59,6 +59,9 @@ function bindNav() {
 
 async function bootstrap() {
   const data = await api('/api/bootstrap')
+  if (data.llm.demo_task) {
+    qs('taskInput').value = data.llm.demo_task
+  }
   state.hats = data.hats
   state.topologies = data.topologies.filter((topology) => topology.schema_version === 2)
   state.activeTopology = JSON.parse(JSON.stringify(state.topologies[0] || blankTopology()))

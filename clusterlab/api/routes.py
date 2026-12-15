@@ -10,6 +10,7 @@ from clusterlab.api.schemas import HatDefinitionIn, RunDetail, RunStartIn, RunSu
 from clusterlab.blackboard import initial_blackboard
 from clusterlab.config import Settings
 from clusterlab.engine import run_cluster
+from clusterlab.llm import DEMO_TASK
 from clusterlab.storage import ClusterStore
 from clusterlab.topology import blocking_topology_errors, validate_topology
 
@@ -29,6 +30,7 @@ def create_api_router(store: ClusterStore, *, settings: Settings) -> APIRouter:
                 "base_url": settings.freerouter_base_url,
                 "default_model": settings.freerouter_model,
                 "mode": settings.llm_mode,
+                "demo_task": DEMO_TASK if settings.llm_mode == "offline-demo" else None,
                 "timeout_seconds": settings.llm_timeout_seconds,
             },
             "app": {"version": settings.app_version},

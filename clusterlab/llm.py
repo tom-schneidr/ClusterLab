@@ -95,6 +95,20 @@ def call_llm(
         )
 
 
+DEMO_TASK = "A shop offers free shipping on orders of $50 or more. Write and check the eligibility rule."
+DEMO_RESPONSES = {
+    "executive_orientation": "Deliver a rule and check both sides of the $50 threshold.",
+    "context": "Order totals are integer cents. The threshold is 5000 cents and includes exactly $50.",
+    "planning": "Write a comparison, then check orders of $49.99, $50.00 and $50.01.",
+    "work": "Draft: total_cents > 5000. This accepts $50.01 and rejects $49.99.",
+    "critique": "The draft rejects exactly $50.00. The offer says 'or more', so equality must pass.",
+    "revision": "Change > to >=. The revised rule is total_cents >= 5000.",
+    "verification": "4999 >= 5000 is false. Both 5000 and 5001 pass. All three cases match the offer.",
+    "executive_approval": "Offline demo result: use total_cents >= 5000. An order of exactly $50 qualifies.",
+    "memory": "For inclusive thresholds, test one cent below, exactly at, and one cent above the boundary.",
+}
+
+
 def offline_demo_result(messages: list[dict[str, str]]) -> LlmResult:
     """Return a deterministic, clearly labelled response for local demonstrations."""
     prompt = messages[-1].get("content", "") if messages else ""
@@ -117,6 +131,8 @@ def offline_demo_result(messages: list[dict[str, str]]) -> LlmResult:
         "executive_approval": "Offline demo result: the reviewed work product is approved for local inspection.",
         "memory": "Offline demo: preserve only the durable procedure and its provenance.",
     }
+    if prompt.startswith(f"Cluster task:\n{DEMO_TASK}\n\nTopology:"):
+        outputs = DEMO_RESPONSES
     content = outputs.get(stage, f"Offline demo output for {stage}.")
     return LlmResult(
         content=content,
