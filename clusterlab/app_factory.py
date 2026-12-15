@@ -10,7 +10,6 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from clusterlab.api.routes import create_api_router
-from clusterlab.compare import router
 from clusterlab.config import load_settings
 from clusterlab.storage import ClusterStore
 
@@ -35,15 +34,10 @@ def create_app(*, root: Path | None = None, data_dir: Path | None = None) -> Fas
         allow_headers=["*"],
     )
 
+    @app.get("/advanced", include_in_schema=False)
     @app.get("/")
     def index() -> FileResponse:
-        return FileResponse(static_dir / "compare.html")
-
-    @app.get("/advanced")
-    def advanced() -> FileResponse:
         return FileResponse(static_dir / "index.html")
-
-    app.include_router(router)
 
     app.mount("/static", StaticFiles(directory=static_dir), name="static")
     app.include_router(create_api_router(store, settings=settings))

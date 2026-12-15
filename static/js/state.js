@@ -8,7 +8,7 @@ export const state = {
   newEdgeType: 'context',
   currentRun: null,
   selectedEventSeq: null,
-  view: 'hats',
+  view: 'topology',
   dirtyTopology: false,
   editingNodeId: null,
   graphView: { w: 1200, h: 800 },

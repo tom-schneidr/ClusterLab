@@ -69,6 +69,7 @@ async function bootstrap() {
   qs('llmRoute').textContent = data.llm.mode === 'offline-demo'
     ? 'offline-demo · no provider calls'
     : `${data.llm.default_model} @ ${data.llm.base_url}`
+  setView("topology")
   renderAll()
 }
 
@@ -738,7 +739,8 @@ function bindControls() {
     if (event.target === qs('nodeDetailDialog')) closeNodeDetail()
   })
   document.addEventListener('keydown', (event) => {
-    if (qs('nodeDetailDialog').open) return
+    if (qs('nodeDetailDialog').open || event.target.isContentEditable ||
+        event.target.closest?.('input, textarea, select')) return
     if (event.key === 'Delete' || event.key === 'Backspace') {
       removeSelected()
     }

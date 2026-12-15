@@ -40,7 +40,7 @@ exclude = ["tests*"]
 py-modules = ["app"]
 
 [tool.setuptools.data-files]
-"static" = ["static/compare.html", "static/compare.js", "static/compare.css", "static/index.html", "static/app.js", "static/styles.css"]
+"static" = ["static/index.html", "static/app.js", "static/styles.css"]
 "static/js" = [
   "static/js/api.js",
   "static/js/config.js",

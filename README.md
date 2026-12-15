@@ -1,11 +1,5 @@
 # ClusterLab
 
-Start with **Draft & review**. Enter a task, generate a draft and choose **Review and revise** to get a second opinion from the same model. Compare both versions and copy the one you prefer. If the reviewer recommends keeping the original, the workflow skips revision.
-
-**Try scripted example** works without a provider. The last successful comparison stays in local browser storage until replaced or cleared. Live requests send the task and relevant prior outputs to the configured endpoint. Stop discards late responses locally. The **Advanced editor** at `/advanced` opens the original graph workspace and its separate SQLite history.
-
-## Advanced workspace
-
 ClusterLab is a small local-first side project for designing and tracing multi-agent workflows.
 It gives specialised roles (“hats”) a typed topology, shared blackboard state, review gates, and
 an inspectable run history instead of treating an LLM call as a black box.
@@ -25,7 +19,7 @@ The [offline demo](#quickstart) runs a scripted example through the same workflo
 | Revision | The worker changes the comparison to `>=`. |
 | Verification | $49.99 fails, $50.00 and $50.01 pass. |
 
-To inspect individual handoffs, open the Advanced editor, run the default example and open Run Analysis. For model-generated answers, configure a provider and run in live mode.
+Keep the example task and open **Run Analysis** to inspect the context at each handoff. Editing the task in offline mode switches to generic scripted responses. For model-generated answers, configure a provider and run in live mode.
 
 ## What is implemented
 
@@ -84,7 +78,8 @@ To see a successful end-to-end run without configuring an LLM, start the determi
 clusterlab --offline-demo --port 8766
 ```
 
-Then open [http://127.0.0.1:8766](http://127.0.0.1:8766), choose **Try scripted example**, then **Review and revise**. The trace is labelled `offline-demo`, makes no network request, and is
+Then open [http://127.0.0.1:8766](http://127.0.0.1:8766), keep the default topology, run the task,
+and open **Run Analysis**. The trace is labelled `offline-demo`, makes no network request, and is
 intended to demonstrate orchestration, persistence, and UI inspection—not model quality.
 
 If a previous server is holding a port, use another port as shown above. The default runtime database
