@@ -42,6 +42,8 @@ class HatDefinitionIn(BaseModel):
 
 
 class TopologyNode(BaseModel):
+    model: str | None = Field(default=None, max_length=200)
+    max_tokens: int | None = Field(default=None, ge=1, le=32768)
     id: str = Field(min_length=1, max_length=120)
     type: NodeType
     name: str = Field(default="", max_length=120)

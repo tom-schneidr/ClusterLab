@@ -134,6 +134,32 @@ def run_cluster(
             edge_context=edge_context,
         )
         result = invoke_hat(hat, node, prompt)
+        if _run_is_stopped(store, run["id"]):
+            stopped = store.get_run(run["id"]) or run
+            stopped["events"] = store.list_events(run["id"])
+            return stopped
+        if result.error or not result.content.strip():
+            error = result.error or "No text returned."
+            message = f"{display_name(node, hat)} failed: {error}"
+            store.append_event(
+                run_id=run["id"],
+                seq=seq,
+                event_type="provider_error",
+                output=message,
+                blackboard_before=before,
+                blackboard_after=before,
+                metadata={
+                    "stage": stage["key"],
+                    "node_id": node["id"],
+                    "llm_error": error,
+                    "usage": result.usage,
+                    "provider_status": result.provider_status,
+                },
+            )
+            store.update_run(run["id"], status="failed", blackboard=before, final_result=message)
+            failed = store.get_run(run["id"]) or run
+            failed["events"] = store.list_events(run["id"])
+            return failed
         output = result.content
         stage_outputs[stage["key"]] = output
         node_outputs[node["id"]] = output
@@ -145,9 +171,6 @@ def run_cluster(
             after.setdefault("notes", []).append(
                 f"{display_name(node, hat)} produced output but is not allowed to write blackboard."
             )
-        if result.error:
-            after.setdefault("notes", []).append(f"{display_name(node, hat)} LLM call failed: {result.error}")
-
         metadata = {
             "step_index": step_index,
             "stage": stage["key"],
@@ -385,7 +408,7 @@ def invoke_hat(
         ],
         model=node.get("model") or hat.get("model") or "auto",
         temperature=float(node.get("temperature") or hat.get("temperature") or 0.2),
-        max_tokens=int(node.get("max_tokens") or hat.get("max_tokens") or 900),
+        max_tokens=int(node.get("max_tokens") or hat.get("max_tokens") or 4096),
     )
 
 

@@ -99,3 +99,21 @@ def test_compose_final_result_does_not_use_puzzle_shortcuts() -> None:
     )
 
     assert result == ""
+
+
+def test_empty_provider_response_stops_before_downstream_calls(tmp_path, monkeypatch) -> None:
+    store = ClusterStore(tmp_path / "clusterlab.db")
+    store.initialize()
+    requests = []
+
+    def empty(messages, **kwargs):
+        requests.append(kwargs)
+        return LlmResult(content="", error="No text", provider_status="error")
+
+    monkeypatch.setattr(engine, "call_llm", empty)
+    run = engine.run_cluster(store=store, topology=copy.deepcopy(DEFAULT_TOPOLOGY), hats=hats_by_id(), task="Test")
+    assert len(requests) == 1
+    assert requests[0]["max_tokens"] == 4096
+    assert run["status"] == "failed"
+    assert run["events"][-1]["event_type"] == "provider_error"
+    assert "No text" in run["final_result"]

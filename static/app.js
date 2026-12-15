@@ -68,10 +68,20 @@ async function bootstrap() {
   state.activeTopology = JSON.parse(JSON.stringify(state.topologies[0] || blankTopology()))
   state.selectedHatId = state.hats[0]?.id || null
   qs('llmRoute').textContent = data.llm.mode === 'offline-demo'
-    ? 'offline-demo · no provider calls'
+    ? 'offline-demo Ã‚Â· no provider calls'
     : `${data.llm.default_model} @ ${data.llm.base_url}`
-  setView("topology")
-  renderAll()
+  const runId = new URLSearchParams(location.search).get('run')
+  if (runId && /^run_[a-zA-Z0-9_-]+$/.test(runId)) {
+    const run = await api('/api/runs/' + encodeURIComponent(runId))
+    loadTopology(run.topology_id)
+    taskInput.value = run.task
+    fitTask()
+    setView('analysis')
+    showRun(run)
+  } else {
+    setView('topology')
+    renderAll()
+  }
 }
 
 function renderAll() {
@@ -97,6 +107,11 @@ function renderTopologyControls() {
     state.activeTopology = JSON.parse(JSON.stringify(state.topologies[0]))
   }
   const topology = state.activeTopology || blankTopology()
+  const routes = [...new Set(topology.nodes.filter(n => n.hat_id).map(n => n.model || state.hats.find(h => h.id === n.hat_id)?.model || 'auto'))]
+  const route = qs('llmRoute')
+  route.dataset.base ||= route.textContent
+  route.textContent = route.dataset.base.startsWith('offline') || !routes.length ? route.dataset.base :
+    routes.join(', ') + route.dataset.base.slice(route.dataset.base.indexOf(' @ '))
   const unsavedOption = topology.id ? '' : '<option value="" selected>New unsaved preset</option>'
   qs('topologySelect').innerHTML = unsavedOption + state.topologies.map((top) => (
     `<option value="${escapeHtml(top.id)}" ${top.id === topology.id ? 'selected' : ''}>${escapeHtml(top.name)}</option>`
@@ -219,15 +234,18 @@ function renderValidation() {
     : '<div class="validation-ok">Graph has the basic generalist cluster structure.</div>'
 }
 
+function roleNode(term) {
+  return activeNodes().find((node) => {
+    const hat = hatForNode(node)
+    return node.type === 'hat' && `${node.id} ${node.name || ''} ${node.role || ''} ${hat?.id || ''} ${hat?.name || ''}`.toLowerCase().includes(term)
+  })
+}
+
 function validateTopology() {
   const warnings = []
   const nodes = activeNodes()
   const edges = activeEdges()
   const nodeIds = new Set(nodes.map((node) => node.id))
-  const roleNode = (term) => nodes.find((node) => {
-    const hat = hatForNode(node)
-    return node.type === 'hat' && `${node.id} ${node.name || ''} ${node.role || ''} ${hat?.id || ''} ${hat?.name || ''}`.toLowerCase().includes(term)
-  })
   const executive = roleNode('executive')
   const worker = roleNode('worker')
   const critic = roleNode('critic')
@@ -572,35 +590,48 @@ function saveNodeDetail(event) {
   renderAll()
 }
 
-async function runCluster() {
-  if (!state.activeTopology) return
-  await saveTopology()
-  const task = qs('taskInput').value.trim()
-  if (!task) return
-  const body = {
-    topology_id: state.activeTopology.id,
-    task,
-    max_turns: 12,
+function isRunning(run) {
+  return ['queued', 'running'].includes(run?.status)
+}
+
+function showRun(run) {
+  state.currentRun = run
+  state.selectedEventSeq = null
+  setExecutionFromRun(run)
+  if (isRunning(run)) {
+    startRunPolling(run.id, updated => {
+      if (state.currentRun?.id !== updated.id) return
+      state.currentRun = updated
+      setExecutionFromRun(updated)
+      paintGraph()
+      renderRun()
+    })
   }
-  qs('runBtn').textContent = 'Running...'
+  paintGraph()
+  renderRun()
+}
+
+async function runCluster() {
+  if (!state.activeTopology || isRunning(state.currentRun)) return
+  const task = taskInput.value.trim()
+  if (!roleNode('worker')) {
+    qs('runStatus').textContent = 'Add a Worker or choose a preset with one before running.'
+    return
+  }
+  if (!task) {
+    taskInput.focus()
+    return
+  }
   qs('runBtn').disabled = true
-  stopRunPolling()
-  clearExecution()
   try {
-    state.currentRun = await api('/api/runs/start', { method: 'POST', body: JSON.stringify(body) })
-    state.selectedEventSeq = state.currentRun.events?.[0]?.seq ?? null
-    setExecutionFromRun(state.currentRun)
-    if (['queued', 'running'].includes(state.currentRun.status)) {
-      startRunPolling(state.currentRun.id, (run) => {
-        state.currentRun = run
-        setExecutionFromRun(run)
-        paintGraph()
-        renderRun()
-      })
-    }
-    renderRun()
-  } finally {
-    qs('runBtn').textContent = 'Run Cluster'
+    await saveTopology()
+    qs('runBtn').disabled = true
+    const body = { topology_id: state.activeTopology.id, task, max_turns: 12 }
+    const run = await api('/api/runs/start', { method: 'POST', body: JSON.stringify(body) })
+    history.replaceState(null, '', '?run=' + encodeURIComponent(run.id))
+    showRun(run)
+  } catch (error) {
+    qs('runStatus').textContent = 'Could not start: ' + error.message
     qs('runBtn').disabled = false
   }
 }
@@ -617,6 +648,8 @@ async function stopRun() {
 }
 
 function resetRun() {
+  if (isRunning(state.currentRun)) return
+  history.replaceState(null, '', location.pathname)
   stopRunPolling()
   clearExecution()
   state.currentRun = null
@@ -629,15 +662,25 @@ function renderRun() {
   const run = state.currentRun
   qs('runStatus').textContent = run ? `${run.status} / ${run.id}` : 'No run yet'
   qs('detailStatus').textContent = run ? run.status : 'Idle'
+  const busy = isRunning(run)
+  qs('runBtn').disabled = busy
+  qs('runBtn').textContent = busy ? 'Running...' : 'Run Cluster'
+  qs('stopBtn').disabled = !busy
+  qs('resetRunBtn').disabled = busy || !run
   const events = run?.events || []
+  const selected = events.find(event => event.seq === state.selectedEventSeq) || events.at(-1)
+  const plan = events[0]?.metadata?.execution_plan || []
+  const pending = plan[Math.max(0, events.length - 1)]
+  const progress = pending ? 'Working on ' + pending.stage.replaceAll('_', ' ') + ' (' + events.length + '/' + plan.length + ')' : 'Waiting for the cluster...'
+  if (busy) qs('detailStatus').textContent = progress
   qs('eventCount').textContent = `${events.length} event${events.length === 1 ? "" : "s"}`
   qs('traceList').innerHTML = events.length ? events.map((event) => `
-    <article class="trace-event ${event.seq === state.selectedEventSeq ? 'active' : ''}" data-seq="${event.seq}">
+    <article class="trace-event ${event.seq === selected?.seq ? 'active' : ''}" data-seq="${event.seq}">
       <div class="trace-event-head">
         <strong>${event.seq}. ${escapeHtml(event.hat_name || event.event_type)}</strong>
         <span>${escapeHtml(event.event_type)}</span>
       </div>
-      <p>${escapeHtml(short(event.output, 210))}</p>
+      <p>${escapeHtml(short(event.output.replace(/\*\*/g, ''), 210))}</p>
     </article>
   `).join('') : '<p class="muted">No run events yet.</p>'
   qs('traceList').querySelectorAll('.trace-event').forEach((item) => {
@@ -647,9 +690,16 @@ function renderRun() {
     })
   })
   renderRunSummary(run, events)
-  const selected = events.find((event) => event.seq === state.selectedEventSeq) || events[0]
   qs('eventDetail').textContent = selected ? eventDetailText(selected) : 'Run the cluster to inspect prompts, outputs, blackboard changes, decisions, objections, and checks.'
-  qs('finalResult').textContent = run?.final_result || 'No result yet.'
+  const result = qs('finalResult')
+  const text = run?.final_result || (busy ? progress : 'No result yet.')
+  // Render emphasis with text nodes only. Model output is untrusted.
+  result.replaceChildren(...text.split(/(\*\*[^*\n]+\*\*)/g).map((part, index) => {
+    if (index % 2 === 0) return document.createTextNode(part)
+    const strong = document.createElement('strong')
+    strong.textContent = part.slice(2, -2)
+    return strong
+  }))
 }
 
 function renderRunSummary(run, events) {

@@ -1013,3 +1013,11 @@ button:disabled {
     flex-wrap: wrap;
   }
 }
+
+#finalResult { font-size: 15px; line-height: 1.6; overflow-wrap: anywhere }
+.trace-event, .detail-section { min-width: 0; overflow-wrap: anywhere }
+.trace-event p { white-space: pre-line }
+.run-controls button:disabled { opacity: .55; cursor: default }
+
+#finalResult { font-family: inherit; color: #cbd8e7; }
+#finalResult strong { color: var(--text); }
