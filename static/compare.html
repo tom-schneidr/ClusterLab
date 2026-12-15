@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClusterLab | Draft review</title>
+<link rel="stylesheet" href="/static/compare.css">
+<script defer src="/static/compare.js"></script>
+</head>
+<body>
+<header><strong><span aria-hidden="true">◈</span> ClusterLab</strong><a href="/advanced">Advanced editor ↗</a></header>
+<main>
+<h1>Draft &amp; review</h1>
+<p id="mode">Connecting…</p>
+<form>
+<label for="task">What would you like to work on?</label>
+<textarea id="task" maxlength="32000" required rows="5" placeholder="Paste a task or a set of notes…"></textarea>
+<nav><button id="generate" disabled>Generate draft</button>
+<button type="button" id="example">Try scripted example</button>
+<button type="button" id="stop" hidden>Stop</button>
+<button type="button" id="clear">Clear</button></nav>
+</form>
+<p role="status" id="status"></p>
+<section id="review" hidden><h2>Review</h2><div id="critique"></div></section>
+<div class="versions">
+<section id="original" hidden><nav><h2>Original</h2><button data-copy="draft">Copy original</button></nav><div id="draft"></div></section>
+<section id="result" hidden><nav><h2>Revised</h2><button data-copy="revision">Copy revision</button></nav><div id="revision"></div></section>
+</div>
+<button id="next" hidden>Review and revise</button>
+<footer id="storage">The last run is saved in this browser. Clear removes it.</footer>
+</main></body></html>

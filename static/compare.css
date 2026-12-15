@@ -1,0 +1,26 @@
+* { box-sizing: border-box }
+body { margin: 0; color: #183633; background: #f6f8f5; font: 16px/1.6 system-ui,sans-serif }
+header, nav { display: flex; align-items: center; gap: 12px; flex-wrap: wrap }
+header { justify-content: space-between; padding: 16px 6%; background: white; border-bottom: 1px solid #dce4dd }
+strong { font-size: 19px }
+strong span { color: #087665; font-size: 25px; vertical-align: middle }
+a, button { color: #096557; font-size: 14px; font-weight: 600 }
+main { max-width: 990px; margin: 6vh auto; padding: 0 5% 32px }
+h1 { font: 500 clamp(36px,5vw,52px)/1.1 Georgia,serif; letter-spacing: -1px; margin-bottom: 8px }
+h2, label { font-size: 16px; font-weight: 650; margin: 0 }
+#mode, footer { color: #506a65; font-size: 14px; margin: 8px 0 24px }
+form, section { border: 1px solid #d6e1db; background: white; border-radius: 14px; padding: 22px; margin-bottom: 16px; min-width: 0 }
+textarea { display: block; width: 100%; font: inherit; color: inherit; border: 0; resize: vertical; margin: 14px 0; padding: 6px }
+button { background: transparent; border: 1px solid #c8dad3; border-radius: 8px; padding: 10px 14px; cursor: pointer }
+button:hover { background: #edf7ef }
+#generate, #next { background: #096557; color: white }
+#generate:hover, #next:hover { background: #05443a }
+button:disabled { opacity: .5; cursor: default }
+#clear { margin-left: auto }
+#review { background: #e7f2ea }
+.versions { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(300px,100%),1fr)); gap: 16px }
+section nav { justify-content: space-between }
+section div { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 12px }
+#status { font-weight: 550; overflow-wrap: anywhere }
+footer { margin-top: 24px }
+:focus-visible { outline: 3px solid #df9438; outline-offset: 2px }
